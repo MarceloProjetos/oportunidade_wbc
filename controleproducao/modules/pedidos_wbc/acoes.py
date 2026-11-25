@@ -220,11 +220,12 @@ def monta_plano(
     user act on a pedido outside its filter. A selected pedido missing from it refuses the
     whole plan (`fora_da_lista`); it is never skipped silently.
 
-    Processar also refuses `nota_espelho` and `ops_orfas`, ``force`` included; Reprocessar
-    skips both checks. ``force`` is ignored for Reprocessar and travels in the plan (`_force`).
+    Both refuse `pedido_trocado`; Processar also refuses `nota_espelho` and `ops_orfas`, ``force``
+    included. ``force`` is ignored for Reprocessar and travels in the plan (`_force`).
 
     Raises:
-        Recusa: `invalido` (empty selection), `fora_da_lista`, `nota_espelho`, `ops_orfas`.
+        Recusa: `invalido` (empty selection), `fora_da_lista`, `pedido_trocado`, `nota_espelho`,
+        `ops_orfas`.
     """
     if not opp_ids:
         raise Recusa("invalido", MSG_NENHUM_SELECIONADO)
@@ -240,6 +241,7 @@ def monta_plano(
             dados={"fora": fora},
         )
 
+    _recusa_pedido_trocado(selecionados)
     if not integrados:
         _recusa_nota_espelho(selecionados)
         _recusa_ops_orfas(selecionados)
@@ -284,6 +286,28 @@ def _recusa_nota_espelho(selecionados: list) -> None:
                    "Cliente": f"{p.cod_cliente} — {p.nome_cliente}"} for p in espelhos],
         colunas=["Pedido", "WBC", "Cliente"],
         dados={"nota_espelho": [p.doc_num for p in espelhos]},
+    )
+
+
+def _recusa_pedido_trocado(selecionados: list) -> None:
+    """Processar and Reprocessar refused, "forçar" included, when the order carries another WBC
+    quote than its Opportunity: the run would write on another order (84635 → 84209, 25/11/2026).
+    """
+    trocados = [p for p in selecionados if p.pedido_trocado]
+    if not trocados:
+        return
+    raise Recusa(
+        "pedido_trocado",
+        " ".join(service.mensagem_pedido_trocado(p.doc_num, p.orc_num_masc, p.wbc_do_pedido)
+                 for p in trocados),
+        titulo="Pedido ligado à oportunidade de outro orçamento",
+        detalhes=[{"Pedido": p.doc_num, "WBC do pedido": p.wbc_do_pedido or "(em branco)",
+                   "WBC da oportunidade": p.orc_num_masc,
+                   "Cliente": f"{p.cod_cliente} — {p.nome_cliente}"} for p in trocados],
+        colunas=["Pedido", "WBC do pedido", "WBC da oportunidade", "Cliente"],
+        dados={"pedido_trocado": {str(p.doc_num): {"wbc_do_pedido": p.wbc_do_pedido,
+                                                   "wbc_da_oportunidade": p.orc_num_masc}
+                                  for p in trocados}},
     )
 
 

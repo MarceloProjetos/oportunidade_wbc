@@ -180,6 +180,8 @@ def _pedido(p, etapas: dict | None = None) -> dict:
         "criado": str(p.data_lancamento)[:10],
         "nota_espelho": p.nota_espelho,
         "entrega_futura": p.entrega_futura,
+        "wbc_do_pedido": p.wbc_do_pedido,
+        "pedido_trocado": p.pedido_trocado,
         **{campo: etapas.get(campo) for campo in acoes.CAMPOS_ETAPA},
     }
 

@@ -201,3 +201,11 @@ class PedidoParaIntegrar(BaseModel):
     #: Live OPs left on a CANCELLED order of the same quote, ``{"pedido", "op", "status"}``.
     #: Not empty = Processar is refused (`acoes.monta_plano`). Filled for "Pedidos novos" only.
     ops_orfas: list[dict] = []
+    #: `ORDR.U_INO_COTWBC`. Differs from `orc_num_masc` = order linked to the wrong Opportunity;
+    #: Processar and Reprocessar are refused (`acoes.monta_plano`, `pedido_trocado`). ``None`` = not
+    #: read; never refused on that (the run checks again before writing).
+    wbc_do_pedido: str | None = None
+
+    @property
+    def pedido_trocado(self) -> bool:
+        return self.wbc_do_pedido is not None and self.wbc_do_pedido != self.orc_num_masc

@@ -31,6 +31,7 @@ import pytest
 from controleproducao.config import Settings, get_settings
 from controleproducao.core.tarefas import TAREFAS
 from controleproducao.modules.pedidos_wbc import acoes as acoes_pedidos_wbc
+from controleproducao.modules.pedidos_wbc import service as service_pedidos_wbc
 from wbcpython import safety
 
 # Same list as tests/wbc/conftest.py plus `CP_` (this package's own knobs). The SIS prefixes
@@ -72,6 +73,20 @@ def _sem_sincronizacao_real(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(acoes_pedidos_wbc, "sincroniza_espelho", _nada)
     # The list also reads the WBC for its "Versão" column.
     monkeypatch.setattr(acoes_pedidos_wbc, "preenche_versoes", lambda _pedidos: None)
+
+
+@pytest.fixture(autouse=True)
+def _sem_conferencia_de_pedido_trocado(monkeypatch: pytest.MonkeyPatch):
+    """The order × Opportunity check reads the HANA again; the other tests' fake readers answer
+    every query with the same rows. `test_pedido_trocado.py` keeps its own references."""
+    async def _confere(_leitor, _orc_num, _id_orc):
+        return None
+
+    async def _wbc(_leitor, _doc_nums):
+        return {}
+
+    monkeypatch.setattr(service_pedidos_wbc, "confere_pedido_da_oportunidade", _confere)
+    monkeypatch.setattr(service_pedidos_wbc, "wbc_dos_pedidos", _wbc)
 
 
 @pytest.fixture(autouse=True)

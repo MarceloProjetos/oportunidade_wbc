@@ -168,6 +168,7 @@ async def buscar_pedidos_para_integrar(
             hana_reader, [str(row["Nº Oportunidade"]) for row in rows]
         )
     )
+    wbc_do_pedido = await wbc_dos_pedidos(hana_reader, [int(row["Nº Pedido"]) for row in rows])
     pedidos = [
         PedidoParaIntegrar(
             selecionar=row.get("Selecionar", "N"),
@@ -185,6 +186,7 @@ async def buscar_pedidos_para_integrar(
             nota_espelho=str(row.get("Nota Espelho") or "").strip().upper() == "Y",
             entrega_futura=int(row["Nº Pedido"]) in de_entrega_futura,
             ops_orfas=orfas.get(str(row["Nº Oportunidade"]), []),
+            wbc_do_pedido=wbc_do_pedido.get(int(row["Nº Pedido"])),
         )
         for row in rows
     ]
@@ -278,6 +280,56 @@ def mensagem_ops_orfas(doc_num: object, orc_num: str, ops: list[dict]) -> str:
         + "; ".join(partes)
         + ". Processar agora planejaria os mesmos itens de novo. Cancele antes as OPs do "
         f"pedido cancelado (na .11: {comandos})." + liberadas
+    )
+
+
+async def wbc_dos_pedidos(hana_reader: HanaDirectReader, doc_nums: list[int]) -> dict[int, str]:
+    """`ORDR.U_INO_COTWBC` of each listed order — the WBC quote the order itself carries."""
+    if not doc_nums:
+        return {}
+    rows = hana_reader.fetch_all(*ligar(q.WBC_DOS_PEDIDOS, doc_nums=list(dict.fromkeys(doc_nums))))
+    return {int(r["DocNum"]): str(r["Orcamento"] or "").strip() for r in rows}
+
+
+def mensagem_pedido_trocado(doc_num: object, orc_num: str, wbc_do_pedido: str) -> str:
+    """Refusal of Processar/Reprocessar when the order and its Opportunity name different quotes.
+
+    The run looks the order up by the quote of the Opportunity, so it would write on another order
+    (84635 → 84209, 25/11/2026). Same text on the screen and in the API.
+    """
+    return (
+        f"O pedido {doc_num} não pode ser processado: ele é do orçamento WBC "
+        f"{wbc_do_pedido or '(em branco)'}, mas está ligado à oportunidade do orçamento {orc_num}. "
+        f"Processar agora gravaria em outro pedido do orçamento {orc_num}. Corrija no SAP antes: "
+        f"ligue o pedido {doc_num} à oportunidade certa e confira o Nº WBC da oportunidade."
+    )
+
+
+async def confere_pedido_da_oportunidade(
+    hana_reader: HanaDirectReader, orc_num: str, id_orc: dict
+) -> str | None:
+    """`None` when the order found by the quote (`U_INO_COTWBC`) is the same one the Opportunity of
+    that quote points to; otherwise the refusal text.
+
+    Run-time twin of the plan's `pedido_trocado`, so the CLI and a stale plan are covered too. The
+    header is written on the first order and the OPs are created on the second: when they differ,
+    nothing may be written (84635/84209, 25/11/2026).
+    """
+    doc_entry_opp = await _pega_doc_entry_ped(hana_reader, orc_num)
+    if doc_entry_opp == str(id_orc["DocEntry"]):
+        return None
+    doc_num_opp = ""
+    if doc_entry_opp.strip() not in ("", "0"):
+        rows = hana_reader.fetch_all(*ligar(q.DOC_NUM_POR_DOC_ENTRY, doc_entry=int(doc_entry_opp)))
+        doc_num_opp = str(rows[0]["DocNum"]) if rows else ""
+    pela_oportunidade = (
+        f"pela oportunidade, o pedido {doc_num_opp or doc_entry_opp}" if doc_entry_opp
+        else f"nenhuma oportunidade tem o Nº WBC {orc_num}"
+    )
+    return (
+        f"Orçamento WBC {orc_num}: o pedido com este número no SAP é o {id_orc['DocNum']}, mas "
+        f"{pela_oportunidade}. Nada foi gravado. Corrija no SAP o vínculo do pedido com a "
+        "oportunidade (e o Nº WBC da oportunidade) e processe de novo."
     )
 
 
@@ -2139,6 +2191,14 @@ async def processar_pedidos_novos(
                                  "nota_espelho": True})
                 continue
 
+            # Before any write, `force` included: the header goes to `doc_entry` and the OPs to the
+            # Opportunity's order — they must be the same order.
+            trocado = await confere_pedido_da_oportunidade(hana_reader, orc_num, id_orc)
+            if trocado:
+                logger.error("  %s", trocado)
+                com_erro.append({"orc_num": orc_num, "motivo": trocado, "pedido_trocado": True})
+                continue
+
             # Checked again here, at run time and even with `force`: the plan may be minutes
             # old, and the CLI never builds one (PLANO_TROCA_PN_COM_OP, F3).
             orfas = (await ops_vivas_de_pedidos_cancelados(hana_reader, [orc_num])).get(orc_num, [])
@@ -2555,6 +2615,12 @@ async def reprocessar_pedidos_integrados(
 
             doc_entry, card_code, doc_num = str(id_orc["DocEntry"]), str(id_orc["CardCode"]), str(id_orc["DocNum"])
             logger.info("  Pedido %s (DocEntry %s), cliente %s.", doc_num, doc_entry, card_code)
+
+            trocado = await confere_pedido_da_oportunidade(hana_reader, orc_num, id_orc)
+            if trocado:
+                logger.error("  %s", trocado)
+                com_erro.append({"orc_num": orc_num, "motivo": trocado, "pedido_trocado": True})
+                continue
 
             logger.info("  Montando a tabela do orçamento (UDO)...")
             tab = await preenche_tabela(sl, wbc, hana_reader, orc_num)

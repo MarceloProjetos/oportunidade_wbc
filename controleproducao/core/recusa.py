@@ -31,6 +31,8 @@ HTTP_DA_RECUSA = {
     "ops_orfas": 409,
     # Pedidos WBC: a Nota Espelho order is not confirmed yet and never goes to production.
     "nota_espelho": 409,
+    # Pedidos WBC: the order carries another WBC quote than its Opportunity (84635/84209).
+    "pedido_trocado": 409,
 }
 
 

@@ -265,6 +265,7 @@ def test_lista_novos_traz_a_pagina_o_kpi_e_o_botao_da_tela(c, ambiente):
         "pedido": 84201, "oportunidade": 4301, "wbc": "00120001", "versao": "", "cliente_codigo": "C0001",
         "cliente_nome": "Cliente 1", "cliente": "C0001 — Cliente 1", "total": 1235.5,
         "criado": "2026-09-02", "nota_espelho": False, "entrega_futura": False,
+        "wbc_do_pedido": None, "pedido_trocado": False,
         # 8077 not answering (the fixture's default): the stages are "could not tell", the list stays.
         "financeiro": None, "producao": None, "entrega": None, "sinal": None,
     }

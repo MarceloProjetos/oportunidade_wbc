@@ -6,6 +6,22 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-11-25] — Processar/Reprocessar recusam pedido ligado à oportunidade de outro orçamento
+
+**Exige o deploy na .11 (`deploy_update.bat`).** O 84635 (orçamento 00126238) ficou ligado à oportunidade 14756,
+que é do 00125238 (Editora Manole). O "Nº WBC" dela tinha sido trocado à mão para 00126238 em 24/11, e o worker
+ligou o pedido recriado a ela. Ao processar o 84635, o CP buscou o pedido pelo 00125238, gravou o cabeçalho no
+**84209**, da Manole (`U_INO_ORCAMENTO` 510714 → 548396), e só parou nas OPs, com um erro do HANA de conversão
+(`''` para INT) que não explicava nada. Agora, nos dois modos e também com "forçar":
+- **na lista** (tela e `GET /api/pedidos-wbc/pedidos`), campos novos `wbc_do_pedido` (`ORDR.U_INO_COTWBC`) e
+  `pedido_trocado`. A tela mostra a pílula "Oportunidade de outro orçamento";
+- **na conferência**, `409 pedido_trocado` com o texto que diz o que corrigir no SAP;
+- **na execução**, antes de gravar qualquer coisa (vale também para a CLI e para conferência velha):
+  `com_erro` com `"pedido_trocado": true` quando o pedido achado pelo orçamento não é o pedido da oportunidade.
+Medido em produção: desde 01/01/2026, só o 84635 cairia na trava (o outro caso, o 83572, é fechado e não aparece
+na lista). Contrato `API_PEDIDOS_WBC.md` atualizado. Dados ainda por corrigir no SAP (ele ou o Adriano): o Nº WBC da
+oportunidade 14756, o vínculo do 84635 com a oportunidade 16117 e, se ele decidir, o `U_INO_ORCAMENTO` do 84209.
+
 ## [2026-11-25] — O .90 passa a ligar às 06:34 (era 06:44)
 
 **Exige ele rodar `install_wol_task.ps1` de novo na .11, como Administrador.** Pedido do Marcelo: `-DailyAt` e

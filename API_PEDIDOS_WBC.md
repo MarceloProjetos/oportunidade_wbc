@@ -319,6 +319,7 @@ o 84460 produz a mesma sequência de linhas, com os números dele.
 | Total (`total`) | 104.652,95 |
 | Criado (`criado`) | 2026-10-02 |
 | Nota espelho (`nota_espelho`) | não |
+| WBC gravado no pedido (`wbc_do_pedido`) | **00125718** — igual ao `wbc`, então `pedido_trocado` = `false` |
 
 ### 5.1 O roteiro inteiro
 
@@ -823,6 +824,9 @@ O que a página mostra e por quê:
 - **Desde 21/10/2026, um item de `com_erro` pode trazer `ops_orfas`** (a mesma lista do `409 ops_orfas`
   da conferência): a barreira é conferida de novo na hora de processar, porque a conferência pode ter
   ficado velha. O `motivo` é o mesmo texto; nada foi gravado para esse pedido.
+- **Desde 25/11/2026, um item de `com_erro` pode trazer `"pedido_trocado": true`**: o pedido achado pelo número do
+  orçamento não é o pedido da oportunidade desse orçamento (conferido de novo na execução, também pela CLI). Nada
+  foi gravado para esse pedido.
 - **Desde 26/10/2026, um item de `com_erro` pode trazer `"nota_espelho": true`**: o pedido foi marcado como
   Nota Espelho depois da conferência (ou veio pela CLI). Nada foi gravado para esse pedido.
 - **Desde 11/11/2026, um item de `com_erro` pode trazer `"detalhe_nao_gravado": true`**: o SAP recusou o Detalhe do
@@ -898,6 +902,8 @@ Os textos que a pessoa pode ver nesta tela. "API" = vem pronto na resposta (use-
 | Conferência | "Estes pedidos não estão mais na lista elegível e foram recusados: … Refaça a busca — o estado no SAP mudou desde que a tela foi carregada." | `409 fora_da_lista` | API `motivo` |
 | Conferência | "O pedido … (WBC …) não pode ser processado: o pedido cancelado … ainda tem … Cancele antes as OPs do pedido cancelado (…)" | `409 ops_orfas` (só Processar) | API `motivo` |
 | Conferência | "O pedido … (WBC …) está marcado como Nota Espelho no SAP e não pode ser processado: ainda não foi confirmado e não vai para a produção." | `409 nota_espelho` (só Processar) | API `motivo` |
+| Conferência | "O pedido … não pode ser processado: ele é do orçamento WBC …, mas está ligado à oportunidade do orçamento …. Processar agora gravaria em outro pedido do orçamento …. Corrija no SAP antes: ligue o pedido … à oportunidade certa e confira o Nº WBC da oportunidade." | `409 pedido_trocado` (Processar e Reprocessar) | API `motivo` |
+| Execução | "Orçamento WBC …: o pedido com este número no SAP é o …, mas pela oportunidade, o pedido … (ou: nenhuma oportunidade tem o Nº WBC …). Nada foi gravado. Corrija no SAP o vínculo do pedido com a oportunidade (e o Nº WBC da oportunidade) e processe de novo." | `com_erro` com `"pedido_trocado": true` | API `motivo` |
 | Conferência | "Nenhum pedido selecionado." | `400 invalido` | API `motivo` |
 | Executar | "Informe 'solicitante': quem pediu a operação (nome ou login), até 80 caracteres. …" | `400 invalido` | API `motivo` |
 | Executar | "O módulo 'pedidos_wbc' já tem uma execução em andamento (…). Duas execuções simultâneas no mesmo módulo disputariam os mesmos pedidos e OPs." | `409 ocupado` | API `motivo` |
@@ -1145,6 +1151,8 @@ X-API-Key: SUA_CHAVE
       "criado": "2026-09-29",
       "nota_espelho": false,
       "entrega_futura": false,
+      "wbc_do_pedido": "00124882",
+      "pedido_trocado": false,
       "financeiro": "Liberado",
       "producao": "Bloqueado",
       "entrega": "Bloqueado",
@@ -1268,6 +1276,10 @@ recusado; a página mostra o `motivo` e não tenta de novo — alguém precisa c
 Só no Processar (desde 26/10/2026), **também com "forçar"**: pedido com Nota Espelho (`nota_espelho: true`) →
 `409 nota_espelho`, com os números dos pedidos em `nota_espelho`. O lote inteiro é recusado. O Reprocessar
 continua aceitando o pedido (só cancela OP planejada, nunca cria).
+Nos dois modos (desde 25/11/2026), **também com "forçar"**: pedido ligado à oportunidade de outro orçamento
+(`pedido_trocado: true` na lista) → `409 pedido_trocado`, com `{pedido: {wbc_do_pedido, wbc_da_oportunidade}}` em
+`pedido_trocado`. O lote inteiro é recusado. Caso real: o 84635 (orçamento 00126238) ficou ligado à oportunidade
+do 00125238, e o Processar gravou no 84209, que é o pedido do 00125238.
 
 <a id="aviso-proposta-desatualizada"></a>**A proposta sai sempre na última revisão do orçamento, desde
 04/11/2026, sem nenhuma ação de quem processa ou do vendedor.** A tabela da proposta no WBC (`INTEGRACAO_ORCIMP`) só
@@ -1827,6 +1839,7 @@ Todo erro tem o mesmo formato:
 | 409 | `fora_da_lista` | Pedido conferido não está mais na lista (alguém processou) | Recarregar a lista |
 | 409 | `ops_orfas` | Processar: um pedido cancelado do mesmo orçamento ainda tem OP viva (desde 21/10/2026) | Mostrar o `motivo`; alguém cancela as OPs antes |
 | 409 | `nota_espelho` | Processar: pedido marcado como Nota Espelho no SAP — ainda não confirmado, não vai para a produção (desde 26/10/2026) | Mostrar o `motivo`; não tentar de novo |
+| 409 | `pedido_trocado` | Processar e Reprocessar: o pedido é de um orçamento WBC e está ligado à oportunidade de outro — processar gravaria em outro pedido (desde 25/11/2026) | Mostrar o `motivo`; alguém corrige o vínculo no SAP |
 | 409 | `confirmacao_invalida` | Token vencido (10 min), já usado ou de outra operação | Conferir de novo |
 | 409 | `ocupado` | Já há uma execução no módulo (pela tela ou pela API) | Acompanhar a de `execucao_em_andamento`; não tentar em laço |
 | 502 | `sap_indisponivel` | O SAP não respondeu à leitura | Tentar de novo em instantes |
@@ -2025,6 +2038,7 @@ Passe por cada item antes de liberar a página para as pessoas usarem.
 - [ ] `409 fora_da_lista` → recarrega a lista e mostra o motivo.
 - [ ] `409 ops_orfas` (só Processar) → mostra o motivo; o lote inteiro foi recusado; não tenta de novo.
 - [ ] `409 nota_espelho` (só Processar) → mostra o motivo; o lote inteiro foi recusado; não tenta de novo.
+- [ ] `409 pedido_trocado` (Processar e Reprocessar) → mostra o motivo; o lote inteiro foi recusado; não tenta de novo.
 - [ ] `409 ocupado` → mostra o link para a execução em andamento (não tenta em laço).
 - [ ] `409 confirmacao_invalida` → volta para a lista para conferir de novo.
 - [ ] `502`/`503` → mostra o `motivo` e deixa tentar de novo.
@@ -2146,3 +2160,4 @@ fictícios; só os nomes de pessoa e o servidor de exemplo foram ajustados. No S
 | 11/11/2026 | Campo novo `pedidos[].entrega_futura`: os dois modos passam a trazer o pedido fechado pela NF de entrega futura com a remessa pendente — [Pedidos novos × Pedidos integrados](#pedidos-novos--pedidos-integrados). Dois avisos novos no log da execução (linha fechada, texto cortado), no [catálogo de mensagens](#510-todas-as-mensagens-da-integração-num-lugar-só). Os outros campos não mudaram |
 | 11/11/2026 | Processar recusa o pedido quando o Detalhe do Orçamento novo não é gravado (`com_erro` com `"detalhe_nao_gravado": true`), sem gravar nada — [5.8](#58-quando-o-pedido-dá-erro-um-caso-real) |
 | 11/11/2026 | Campos novos na lista ([7.1](#71-get-pedidos--a-lista)): `pedidos[].financeiro`, `producao`, `entrega` e `sinal` (as colunas Vendas, Produção, Entrega e Sinal da tela "Situação dos Pedidos") e `etapas_em`. Pedido da equipe da API. Os outros campos não mudaram |
+| 25/11/2026 | Campos novos na lista: `pedidos[].wbc_do_pedido` (`ORDR.U_INO_COTWBC`) e `pedido_trocado` (`true` quando difere do `wbc`, que vem da oportunidade). Processar e Reprocessar recusam esse pedido (`409 pedido_trocado`, também com "forçar"), na conferência e de novo na execução (`com_erro` com `"pedido_trocado": true`). Os outros campos não mudaram |

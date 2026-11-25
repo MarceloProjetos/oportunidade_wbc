@@ -400,6 +400,14 @@ WHERE R."CANCELED" = 'Y'
 ORDER BY R."U_INO_COTWBC", R."DocNum", W."DocNum"
 """.strip()
 
+# The WBC quote each listed order carries. Differs from the Opportunity's `U_ORCNUM_MASC` when the
+# order is linked to the wrong Opportunity (84635 → 84209, 25/11/2026): `service.mensagem_pedido_trocado`.
+WBC_DOS_PEDIDOS = """
+SELECT "DocNum", IFNULL("U_INO_COTWBC", '') AS "Orcamento"
+FROM ORDR
+WHERE "DocNum" IN ({doc_nums})
+""".strip()
+
 # The proposal row (`INTEGRACAO_ORCIMP`) only advances when someone prints the proposal, so it can
 # stay on an older revision than the quote (00125273, 04/11/2026: quote H, proposal G). These read
 # the same data, per revision, from where the WBC keeps it. Measured on 300 current proposals.

@@ -92,6 +92,8 @@
             <td class="num centro"><strong>{{ p.doc_num }}</strong>
               {%- if p.nota_espelho %}<br><span class="ov-pill is-warn ov-espelho"
                 title="Pedido marcado como Nota Espelho no SAP (U_U_INO_NotaEspelho = Sim)">Nota espelho</span>{% endif %}
+              {%- if p.pedido_trocado %}<br><span class="ov-pill is-warn ov-selo"
+                title="O pedido é do orçamento {{ p.wbc_do_pedido or '(em branco)' }}, mas está ligado à oportunidade do {{ p.orc_num_masc }}. Corrija o vínculo no SAP antes de processar.">Oportunidade de outro orçamento</span>{% endif %}
               {%- if p.entrega_futura %}<br><span class="ov-pill is-info ov-selo"
                 title="Fechado no SAP pela NF de entrega futura; a mercadoria ainda não saiu. Pode ser processado.">Entrega futura</span>{% endif %}</td>
             <td class="num centro">{{ p.opp_id }}</td>
