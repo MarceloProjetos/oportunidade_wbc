@@ -6,6 +6,11 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-11-25] — O .90 passa a ligar às 06:34 (era 06:44)
+
+**Exige ele rodar `install_wol_task.ps1` de novo na .11, como Administrador.** Pedido do Marcelo: `-DailyAt` e
+`-NaoAntesDe` passam de `06:44` para `06:34`; a segunda chance (repetição do diário) cai às 06:49.
+
 ## [2026-11-19] — OS do 84537 com itens a mais: as OPs encerradas por engano saem da view auxiliar
 
 **Quem roda é ele, no HANA: `sql/hana/VW_OS_OP_LINHA_PEDIDO_2026-11-19.sql`; depois sincronizar a OS do 84537.** As 69

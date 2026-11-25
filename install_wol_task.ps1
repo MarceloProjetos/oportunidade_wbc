@@ -8,7 +8,7 @@
     A corrente inteira, para ninguem precisar remontar depois:
 
         .11 liga -> tarefa OrcaView-WOL-AltservidorIA (boot + 30s)
-                 -> wake_altservidor_ia.py segura ate -NaoAntesDe (06:44)
+                 -> wake_altservidor_ia.py segura ate -NaoAntesDe (06:34)
                     e manda o magic packet
                  -> .90 acorda
                  -> autologon do .90 (~16s)
@@ -41,12 +41,12 @@
 
     Time of the .90 (Marcelo's request, 2026-10-29; reached the .11 on 2026-11-03):
     the .11 boots at ~06:12 and the .90 used to come up with it; he wants it up at
-    06:45. The boot run passes --nao-antes-de and sleeps until -NaoAntesDe; a boot
+    06:45 (moved to 06:34 on 2026-11-25). The boot run passes --nao-antes-de and sleeps until -NaoAntesDe; a boot
     after that time (back from a power outage) sends at once. A boot during the night
     also waits for the morning. Two consequences shape the defaults:
       * -DailyAt is -NaoAntesDe too. The boot and daily retries at +RetryMinutes
         would land on the boot instance still sleeping (IgnoreNew drops them), so the
-        second chance is the DAILY trigger's retry (06:59), after the boot window.
+        second chance is the DAILY trigger's retry (06:49), after the boot window.
       * The execution limit covers the sleep (up to a day), else Windows kills the
         task mid-wait and the packet never goes out.
     -NaoAntesDe '' restores the old behavior (send right after boot).
@@ -102,8 +102,8 @@ param(
     [int]$Reenviar        = 60,
     [int]$DelaySeconds    = 30,
     [int]$RetryMinutes    = 15,
-    [string]$DailyAt      = '06:44',
-    [string]$NaoAntesDe   = '06:44',
+    [string]$DailyAt      = '06:34',
+    [string]$NaoAntesDe   = '06:34',
     [string[]]$DailyDays  = @('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'),
     [switch]$Desinstalar
 )
@@ -225,7 +225,7 @@ if ($existente) {
 
 Register-ScheduledTask -TaskName $TaskName `
     -Action $action -Trigger $triggers -Principal $principal -Settings $settings `
-    -Description 'No boot da .11 e todo dia util de manha, manda Wake-on-LAN para o ALTSERVIDOR-IA (192.168.0.90) ate ele responder, nunca antes das 06:44 (padrao). O OrcaView sobe sozinho la.' | Out-Null
+    -Description 'No boot da .11 e todo dia util de manha, manda Wake-on-LAN para o ALTSERVIDOR-IA (192.168.0.90) ate ele responder, nunca antes das 06:34 (padrao). O OrcaView sobe sozinho la.' | Out-Null
 
 Write-Host "`nTarefa registrada."
 Write-Host "Ela NAO foi disparada agora de proposito: com o .90 ligado, o script"
