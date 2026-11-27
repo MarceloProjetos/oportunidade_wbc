@@ -1705,8 +1705,11 @@ def pedidos_compra_itens(pedido: int | None = None, fornecedor: str = "", item: 
     Não confunda com pedido de venda: aqui ``pedido`` é o número do pedido de COMPRA (DocNum).
     Cada item traz fornecedor, código e descrição do item, grupo, quantidade pedida,
     quantidade em aberto (ainda não recebida), data do pedido e data de entrega prevista.
-    Não há preço. Quantidades estão em ``unidade_compra`` (a do pedido): sempre diga a unidade
+    Quantidades estão em ``unidade_compra`` (a do pedido): sempre diga a unidade
     junto do número; o mesmo item em duas unidades vem em duas linhas — nunca some.
+    Valores em reais: ``valor_total`` e ``valor_em_aberto`` (o que falta receber) são SEM
+    impostos; ``preco_unitario`` (sem impostos) e ``preco_unitario_com_impostos`` são o preço
+    médio por ``unidade_compra`` (``null`` quando a quantidade pedida é zero).
 
     Como responder:
     - "o que falta chegar?" → ``status="aberto"`` (o padrão); ``qtd_em_aberto`` é o que falta.

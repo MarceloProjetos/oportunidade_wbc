@@ -5,10 +5,11 @@ Serves ``GET /compras/pedidos-itens`` and the MCP tool ``pedidos_compra_itens`` 
 a 120 s cache shared by every caller, filters applied in Python over the cached snapshot,
 and :class:`situacao_pedidos_hana.SAPIndisponivel` for "HANA down" (the route turns it into 503).
 
-The view has no price columns; it carries one row per (order, item, line unit): quantities are
-in the unit typed on the PO line (``POR1.unitMsr``), so an item bought in two units in the same
-order comes as two rows (measured 22/10/2026: 1409 rows, 12 such pairs). Contract:
-``API_PEDIDOS_COMPRA.md``.
+The view carries one row per (order, item, line unit): quantities are in the unit typed on the
+PO line (``POR1.unitMsr``), so an item bought in two units in the same order comes as two rows
+(measured 22/10/2026: 1409 rows, 12 such pairs). Since 27/11/2026 it also carries values in BRL:
+totals are sums over the folded POR1 lines and unit prices are quantity-weighted averages
+(``NULL`` when the ordered quantity is zero). Contract: ``API_PEDIDOS_COMPRA.md``.
 """
 from __future__ import annotations
 
@@ -45,6 +46,8 @@ CAMPOS = {
     "UnidadeCompra": "unidade_compra", "CodItem": "cod_item", "Descricao": "descricao", "Grupo": "grupo",
     "StatusPedido": "status_pedido", "StatusItem": "status_item",
     "QtdPedida": "qtd_pedida", "QtdEmAberto": "qtd_em_aberto",
+    "PrecoUnitario": "preco_unitario", "PrecoUnitarioComImpostos": "preco_unitario_com_impostos",
+    "ValorTotal": "valor_total", "ValorEmAberto": "valor_em_aberto",
 }
 _DATAS = ("DataPedido", "DataEntrega")
 STATUS = ("aberto", "fechado", "todos")

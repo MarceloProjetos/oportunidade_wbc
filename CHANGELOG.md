@@ -6,6 +6,17 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-11-27] — Itens dos pedidos de compra passam a trazer valor
+
+**Exige o deploy na .11 (`deploy_update.bat`).** A view `VW_ALTA_PEDIDOS_COMPRA_ITENS` ganhou 4 colunas de valor
+(mudança dele no HANA) e a rota `GET /compras/pedidos-itens` (8077) e a ferramenta MCP `pedidos_compra_itens` (8078)
+passam a publicá-las, em reais: `preco_unitario` e `preco_unitario_com_impostos` (média ponderada por
+`unidade_compra`; `null` quando a quantidade pedida é zero), `valor_total` e `valor_em_aberto` (sem impostos). Só
+campos novos; filtros, ordem e escopo (`leitura`) não mudam. Contrato `API_PEDIDOS_COMPRA.md` atualizado, e nele a
+`data_entrega` passa a constar como a do **item** (a view já a calcula pela entrega da linha; conferido no pedido
+11247, com itens em 25/11 e 30/11). ⚠️ A rota lê as colunas pelo nome: se a view da base não tiver as 4, ela
+responde 503 até a view ser atualizada.
+
 ## [2026-11-25] — Processar/Reprocessar recusam pedido ligado à oportunidade de outro orçamento
 
 **Exige o deploy na .11 (`deploy_update.bat`).** O 84635 (orçamento 00126238) ficou ligado à oportunidade 14756,

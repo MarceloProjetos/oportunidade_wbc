@@ -34,6 +34,8 @@ def _crua(**over: Any) -> dict[str, Any]:
         "CodItem": "PAG516SEXTA5/8000916", "Descricao": "P. ALTAMIRA 5/16-18 X 5/8 ZB GRAU 8",
         "Grupo": "Fixação", "StatusPedido": "Aberto", "StatusItem": "Aberto",
         "QtdPedida": Decimal("1200"), "QtdEmAberto": Decimal("1200"),
+        "PrecoUnitario": Decimal("38.5"), "PrecoUnitarioComImpostos": Decimal("42.35"),
+        "ValorTotal": Decimal("46200"), "ValorEmAberto": Decimal("46200"),
     }
     base.update(over)
     return base
@@ -46,8 +48,12 @@ ITENS = [pc.normalizar(r) for r in (
     _crua(DocEntry=16356, DocNum=10713, DataEntrega=datetime(2026, 10, 13), CodFornecedor="F003464",
           Fornecedor="DOX BRASIL INDUSTRIA E COMERCIO DE ACOS S.A.", UnidadeCompra="T", CodItem="I000139",
           Descricao="RFQ CIVIL 300 1,80X1200", Grupo="Material Produtivo", StatusPedido="Fechado",
-          StatusItem="Fechado", QtdPedida=Decimal("22.53"), QtdEmAberto=Decimal("0")),
-    _crua(DocEntry=17000, DocNum=11000, DataEntrega=None),
+          StatusItem="Fechado", QtdPedida=Decimal("22.53"), QtdEmAberto=Decimal("0"),
+          PrecoUnitario=Decimal("4310.123456"), PrecoUnitarioComImpostos=Decimal("5100.5"),
+          ValorTotal=Decimal("97107.08"), ValorEmAberto=Decimal("0")),
+    # Zero ordered quantity: the view's NULLIF leaves both unit prices NULL.
+    _crua(DocEntry=17000, DocNum=11000, DataEntrega=None, PrecoUnitario=None,
+          PrecoUnitarioComImpostos=None),
     # The view folds several POR1 lines of one item and says Fechado once ANY is closed
     # (purchase order 10716 on 22/10/2026): still to arrive, so it counts as open.
     _crua(DocEntry=16400, DocNum=10716, DataEntrega=datetime(2026, 9, 23), CodItem="WMA00001",
@@ -71,8 +77,11 @@ def test_normalizar_publica_datas_iso_e_numeros():
                  "cod_item": "I000139",
                  "descricao": "RFQ CIVIL 300 1,80X1200", "grupo": "Material Produtivo",
                  "status_pedido": "Fechado", "status_item": "Fechado",
-                 "qtd_pedida": 22.53, "qtd_em_aberto": 0.0}
+                 "qtd_pedida": 22.53, "qtd_em_aberto": 0.0,
+                 "preco_unitario": 4310.123456, "preco_unitario_com_impostos": 5100.5,
+                 "valor_total": 97107.08, "valor_em_aberto": 0.0}
     assert ITENS[3]["data_entrega"] is None
+    assert ITENS[3]["preco_unitario"] is None and ITENS[3]["preco_unitario_com_impostos"] is None
 
 
 @pytest.mark.parametrize("filtros,docs_itens", [
@@ -120,6 +129,7 @@ def test_fetch_usa_o_cache_e_recarregar_vai_ao_hana(monkeypatch):
     pc.fetch_itens()
     assert len(idas) == 2                         # count + select, once
     assert '"SBOALTAMIRAPROD"."VW_ALTA_PEDIDOS_COMPRA_ITENS"' in idas[1]
+    assert '"PrecoUnitarioComImpostos", "ValorTotal", "ValorEmAberto"' in idas[1]
     pc.fetch_itens(recarregar=True)
     assert len(idas) == 4
     assert pc.idade_do_cache_s() is not None
