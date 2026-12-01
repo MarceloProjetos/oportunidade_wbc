@@ -723,3 +723,34 @@ def test_pedido_fechado_tambem_traz_o_controle(client, monkeypatch):
     b = client.get('/pedidos/84282/situacao').get_json()
     assert b['fonte'] == 'ordr'
     assert 'controle_montagem' in b
+
+
+class _BaseOrdenada(_Base):
+    def order(self, _c: str, desc: bool = False) -> _Base:
+        return self
+
+
+_AUT = {"momento": "2026-12-01T14:34:29+00:00", "pessoa": "Paulo Victor (WhatsApp)", "resultado": "ok",
+        "mudancas": [{"campo": "autorizacao_producao", "depois": "S"}],
+        "detalhe": {"aprovador": "Paulo Victor", "pedido_por": "Marcelo Miranda",
+                    "pedido_em": "2026-12-01T11:33:00-03:00", "motivo": "teste", "canal": "WhatsApp da Mira"}}
+
+
+def test_situacao_traz_quem_liberou_a_producao(client, monkeypatch):
+    monkeypatch.setattr(hana, 'fetch_status_pedidos',
+                        lambda *a, **k: [_row(DocEntry=2, DocNum=84260, AutorizacaoProducao="S")])
+    hana.limpar_cache()
+    monkeypatch.setattr(apimod, '_supabase', lambda: _BaseOrdenada([_AUT]))
+    b = client.get('/pedidos/84260/situacao').get_json()
+    assert b['pedido']['autorizacao_producao'] == "S"
+    assert b['autorizacao_producao_detalhe']['autorizado_por'] == "Paulo Victor"
+    assert b['autorizacao_producao_detalhe']['respondido_em'] == "2026-12-01T11:34:29-03:00"
+    # also with ?campos=resumo: the block lives at the top, not inside `pedido`
+    resumo = client.get('/pedidos/84260/situacao?campos=resumo').get_json()
+    assert resumo['autorizacao_producao_detalhe']['motivo'] == "teste"
+
+
+def test_sem_autorizacao_o_bloco_e_null_e_a_base_nem_e_lida(client, monkeypatch):
+    monkeypatch.setattr(apimod, '_supabase', lambda: (_ for _ in ()).throw(AssertionError("não devia ler")))
+    r = client.get('/pedidos/84260/situacao')
+    assert r.status_code == 200 and r.get_json()['autorizacao_producao_detalhe'] is None

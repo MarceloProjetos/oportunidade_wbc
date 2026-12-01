@@ -14,6 +14,10 @@ vai** (§2.7):
 
 As duas leem exatamente a mesma coisa; a MCP é uma camada fina sobre a REST.
 
+> **Novidade de 01/12/2026:** bloco `autorizacao_producao_detalhe` em `GET /pedidos/<numero>/situacao` —
+> quem liberou (ou negou) a produção pelo WhatsApp, quando, quem pediu e o motivo.
+> Guia: [`docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md`](docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md).
+
 > **Novidade de 04/11/2026:** todo pedido enviado tem `status_pedido`, também no perfil `resumo`. Se o SAP não
 > responder, vem o último status conhecido, com `status_origem` e `status_em`.
 > Guia: [`docs/API_SITUACAO_PEDIDOS_STATUS.md`](docs/API_SITUACAO_PEDIDOS_STATUS.md).
@@ -416,6 +420,7 @@ são **o mesmo par** de `GET /ordens-servico/<nped>`, com o mesmo sentido:
 | `fonte` | `"view"` \| `"ordr"` | De onde veio a situação. `"ordr"` = pedido cancelado, fechado ou de entrega futura, lido ao vivo (2.2) |
 | `faturamento`, `remessa`, `faturado_em` | ver 2.2 | Como o pedido fechado no SAP foi faturado. `null` em pedido aberto comum |
 | `controle_montagem` | objeto \| `null` | Início, Fim e Observações do Processo da montagem (só `GET /pedidos/<numero>/situacao`). `null` = **não foi possível ler**, não "sem montagem". Guia: `docs/API_SITUACAO_PEDIDOS_CONTROLE_MONTAGEM.md` |
+| `autorizacao_producao_detalhe` | objeto \| `null` | Quem liberou ou negou a produção pelo WhatsApp, quando, quem pediu e o motivo (só `GET /pedidos/<numero>/situacao`, pedido na view). `null` com `autorizacao_producao` vazio = sem autorização; `null` com S/N = **não foi possível ler**. Guia: `docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md` |
 
 Quando `pedido_cancelado` é `true`, vem também `aviso` (`{"tipo": "pedido_cancelado",
 "motivo": "..."}`) — o mesmo `tipo` que os endpoints de OS já usam.
@@ -556,7 +561,7 @@ ou — em pedido cancelado no SAP — `"Cancelado"` (2.2).
 | `pymnt_group` | str | Condição de pagamento **por extenso**. Ex.: `30% SINAL / 20% ENTREGA / 30% 45DDL` |
 | **`financeiro`** | str | `"Liberado"` \| `"Bloqueado"` — ver 2.4 |
 | **`producao`** | str | `"Liberado"` \| `"Bloqueado"` |
-| `autorizacao_producao` | str | `"S"` = a Produção foi **liberada por autorização** (fora da regra do Financeiro e do sinal; a view já devolve `producao` `"Liberado"`), `"N"` = a liberação foi pedida e **negada** (só registro: `producao` segue a regra normal), `""` = nenhuma. Vem de `ORDR.U_ALTA_Prod_Lib` (desde 01/12/2026) |
+| `autorizacao_producao` | str | `"S"` = a Produção foi **liberada por autorização** (fora da regra do Financeiro e do sinal; a view já devolve `producao` `"Liberado"`), `"N"` = a liberação foi pedida e **negada** (só registro: `producao` segue a regra normal), `""` = nenhuma. Vem de `ORDR.U_ALTA_Prod_Lib` (desde 01/12/2026). Quem, quando e por quê: bloco `autorizacao_producao_detalhe` |
 | **`entrega`** | str | `"Liberado"` \| `"Bloqueado"`. **A Entrega nunca vem liberada antes da Produção** (desde 25/09/2026): se `producao` está `"Bloqueado"`, `entrega` também vem, e as duas liberam juntas |
 | `entrega_sap` | str | O valor **cru** da Entrega no SAP, sem a regra acima. É o único lugar onde aparece "Entrega liberada com Produção bloqueada" |
 | `sinal` | bool | O pedido exige sinal |

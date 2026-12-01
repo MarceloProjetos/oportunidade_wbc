@@ -105,6 +105,7 @@ from flask import Flask, Response, g, jsonify, redirect, request, send_from_dire
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 import arquivo_pedidos
+import autorizacao_producao
 import casa
 import controle_montagem
 import entrega_combinada as entrega
@@ -2416,6 +2417,7 @@ def situacao_pedido_unico(numero: str) -> Response | tuple[Response, int]:
 
     pedido = _resumir(achados)[0] if _campos_resumo(False) else achados[0]
     controle = _controle_montagem_do_pedido(achados[0])
+    autorizacao = _autorizacao_do_pedido(achados[0])
     faturamento = {k: achados[0].get(k) for k in _CAMPOS_FATURAMENTO}
     extra = ({'aviso': {'tipo': 'entrega_futura', 'motivo': SIT_PED_AVISO_ENTREGA_FUTURA}}
              if _entrega_futura_pendente(faturamento) else {})
@@ -2428,7 +2430,24 @@ def situacao_pedido_unico(numero: str) -> Response | tuple[Response, int]:
                    **faturamento,  # filled for pedidos closed in SAP (read with the view)
                    **extra,
                    controle_montagem=controle,
+                   autorizacao_producao_detalhe=autorizacao,
                    pedido=pedido)
+
+
+def _autorizacao_do_pedido(pedido: dict) -> dict | None:
+    """Who released (or denied) the order's production on WhatsApp (web PLANO_PEDIDOS_AUTORIZAR_PRODUCAO).
+
+    ``None`` when the order has no S/N or the base could not be read; see :func:`autorizacao_producao.bloco`.
+    """
+    sn = str(pedido.get('autorizacao_producao') or '').strip()
+    if sn not in ('S', 'N') or not pedido.get('doc_num'):
+        return None
+    try:
+        linhas = autorizacao_producao.ler(_supabase(), int(pedido['doc_num']))
+    except Exception as exc:  # base down: the order status still answers, this block says "unknown"
+        logger.warning("[SIT_PED] autorizacao de producao do pedido %s indisponivel: %s", pedido.get('doc_num'), exc)
+        return None
+    return autorizacao_producao.bloco(linhas, sn)
 
 
 def _controle_montagem_do_pedido(pedido: dict) -> dict | None:
@@ -2533,6 +2552,7 @@ def _situacao_fora_da_view(n: int, campo: str) -> Response | tuple[Response, int
         pedido = _pedido_encerrado_ordr(n, info, situacao)
         # Third-party assembly ends AFTER the invoice: closed orders are exactly where it matters.
         controle = _controle_montagem_do_pedido(pedido)
+        autorizacao = _autorizacao_do_pedido(pedido)
         if _campos_resumo(False):
             pedido = _resumir([pedido])[0]
         cancelado = situacao == 'Cancelado'
@@ -2549,6 +2569,7 @@ def _situacao_fora_da_view(n: int, campo: str) -> Response | tuple[Response, int
                        **_faturamento_de(info),
                        aviso=aviso,
                        controle_montagem=controle,
+                       autorizacao_producao_detalhe=autorizacao,
                        pedido=pedido)
 
     if info is None:
