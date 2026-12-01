@@ -93,6 +93,9 @@ STATUS_PEDIDO_COLS = (
     'm."Name" AS "MontadorNome", '
     # Valor e vendedor: a view nao tem nenhum dos dois. Campos PADRAO, nao UDF --
     # `U_INO_Vendedor` da OSLP NAO existe em producao e ja quebrou um sync.
+    # Authorized production release (OrcaView PLANO_PEDIDOS_AUTORIZAR_PRODUCAO): the view
+    # already obeys 'S'; the raw value says WHY it is released, or that it was denied.
+    'o."U_ALTA_Prod_Lib" AS "AutorizacaoProducao", '
     'o."DocTotal", o."DocCur", o."SlpCode", '
     's."SlpName" AS "Vendedor", '
     # Endereco de entrega (RDR12). Ver ENDERECO_COLS.

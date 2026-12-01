@@ -288,3 +288,10 @@ def test_resumir_mantem_a_chave_mesmo_sem_o_alerta():
     """Campo ausente vira ``None``, nao desaparece: quem le nao distingue os dois casos."""
     r = sp.resumir(sp.normalizar([_row()], hoje=HOJE))[0]
     assert r["alerta_liberacao"] is None
+
+
+@pytest.mark.parametrize(("cru", "esperado"), [("S", "S"), ("N", "N"), ("-", ""), (None, ""), (" S ", "S")])
+def test_autorizacao_producao_so_passa_s_ou_n(cru, esperado):
+    """``U_ALTA_Prod_Lib`` (OrcaView PLANO_PEDIDOS_AUTORIZAR_PRODUCAO): o SAP pode guardar '-' no vazio."""
+    p = sp.normalizar([_row(AutorizacaoProducao=cru)], hoje=HOJE)[0]
+    assert p["autorizacao_producao"] == esperado

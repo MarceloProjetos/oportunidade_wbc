@@ -297,6 +297,9 @@ def _pedido(r: dict[str, Any], hoje: date) -> dict[str, Any]:
             "fin_liberacao_atrasada": fin_liberacao_atrasada,
             "sinal": _flag(r.get("Sinal")),
             "producao": producao,
+            # 'S' = released by an authorization, 'N' = denied (a record only: the view keeps
+            # the normal rule), '' = none. Whitelist because SAP may store '-' for empty.
+            "autorizacao_producao": {"S": "S", "N": "N"}.get((r.get("AutorizacaoProducao") or "").strip(), ""),
             "entrega": entrega,
             "entrega_sap": entrega_sap,
             "data_entrega": r.get("Data_Entrega"),
