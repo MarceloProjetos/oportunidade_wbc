@@ -64,9 +64,6 @@ explicar. Não consulte nada a mais.
 **Caso C — pedido com S ou N e bloco `null`:** **não deu para ler agora** (a base de dados do OrçaView não
 respondeu). O S/N continua valendo; mostre "detalhe indisponível, tente de novo".
 
-> Respostas de antes de 01/12/2026 às 12h (só o pedido 84579, o primeiro teste) vêm com `autorizado_por`,
-> `respondido_em` e `canal`, mas sem `pedido_por`, `pedido_em` e `motivo` (`null`).
-
 ## 5. Onde o bloco **não** vem
 
 - Na **lista** (`GET /pedidos/situacao`): lá só vem o S/N. Para o detalhe, peça o pedido.
