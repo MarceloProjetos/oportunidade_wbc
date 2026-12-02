@@ -141,6 +141,9 @@ def preparar() -> str:
             raise Recusado(f"ssh-keygen falhou: {r.stderr.strip()[:200]}")
     # OpenSSH refuses a private key others can read: SYSTEM and Administrators only.
     _rodar(["icacls", str(CHAVE), "/inheritance:r", "/grant:r", *[f"{s}:F" for s in _SIDS]])
+    # Owner must be the Administrators group, not the admin who ran this: the approval runs inside
+    # the API service as LocalSystem, and ssh.exe rejects a key owned by another user (exit 255, 02/12).
+    _rodar(["icacls", str(CHAVE), "/setowner", _SIDS[1]])
     destino = host()
     scan = _rodar([shutil.which("ssh-keyscan") or "ssh-keyscan", "-t", "ed25519,ecdsa,rsa", destino])
     if not scan.stdout.strip():

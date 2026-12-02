@@ -6,6 +6,14 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-02] — Reinício do servidor do SAP pela aprovação: dono da chave SSH
+
+1º uso real da `reiniciar_sap_servertools` (aprovação 6638, 07:34) falhou com "a VM recusou a chave ou a conexão"
+(ssh 255): a aprovação roda dentro do serviço `OrcaView-OS-API` (LocalSystem) e a chave tinha como dono o
+`administrador` que rodou o `--preparar`; o `ssh.exe` do Windows recusa chave de outro dono. No `--ensaio` (como
+administrador) funcionava, por isso o ensaio de 13/10 passou. Na .11 o dono já foi trocado à mão (`icacls ... /setowner
+*S-1-5-32-544`, 02/12); `preparar()` passa a fazer o mesmo. Sem deploy obrigatório (só vale num `--preparar` novo).
+
 ## [2026-12-01] — Quem liberou a produção pelo WhatsApp, na situação do pedido
 
 **Exige o deploy na .11 (`deploy_update.bat`).** `GET /pedidos/<numero>/situacao` ganha no topo o bloco
