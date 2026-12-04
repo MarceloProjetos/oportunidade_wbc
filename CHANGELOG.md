@@ -6,6 +6,19 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-04] — Via de expedição perdia item com a medida alterada (pedido 84494)
+
+**Falta ele rodar `sql/hana/VW_OS_EXPED_IMPRESSAO_V2_2026-12-04.sql` no HANA; sem deploy.** No 84494 a coluna de
+2,65 mm (7 peças) saiu em todas as vias menos na de expedição. A `VW_OS_EXPED_IMPRESSAO_V2` só listava o item quando
+o código na OP era idêntico ao da mesma posição no detalhe do orçamento; a OP tem `PPLCOL00080265000000#6080#0#0` e o
+detalhe (547287) ficou com `#6000#`. A `VW_OS_INTEGRACAO` casa só pela posição, por isso as outras vias traziam. A
+API e quem a consome não erraram: a marca `Exped` já vem 0 da view. Os três blocos de OP passam a exigir o mesmo
+código-base (antes do primeiro `#`) na mesma posição. Provado só com leitura, pedido a pedido: texto de 19/11 ≡ ar em
+29 pedidos; o novo não perde linha e ganha 12 em 6 pedidos de 2026 (84494, 83761, 83841, 83950, 83989, 84371); 12
+pedidos de controle idênticos. Casar só pela posição foi medido e descartado: traria 516 linhas nos pedidos de árvore
+embaralhada (83524 de 6 para 169). Quem lê a view: `VW_OS_INTEGRACAO` e `VW_OS_EXPED_NODERED`. Depois de rodar,
+sincronizar a OS do 84494 (`so_atualizar=1`) para a cópia pegar a marca. Volta: o script de 19/11.
+
 ## [2026-12-02] — Reinício do servidor do SAP pela aprovação: dono da chave SSH
 
 1º uso real da `reiniciar_sap_servertools` (aprovação 6638, 07:34) falhou com "a VM recusou a chave ou a conexão"
