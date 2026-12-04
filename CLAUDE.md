@@ -175,6 +175,8 @@ Regra com teste = 1 linha + o teste que a protege; sem teste = o porquê junto.
   só pedido com `RDR1.U_INO_OP` gravado, então pedido fechado por entrega futura perdia a Solda e, processado depois
   de fechar, também a Pintura. Scripts prontos e conferidos contra a view no ar em `sql/hana/VW_OS_*_2026-11-11.sql`
   (rollback `*_antes_*`); quem roda é o Marcelo. Depois de rodar, sincronizar a OS dos pedidos para o espelho pegar.
+  04/12: a Solda passa a valer para todo pedido não cancelado (`VW_OS_SOLDA_DETALHE_2026-12-04.sql`); antes disso,
+  sincronizar pedido com todas as OPs encerradas zera a Solda do espelho (84494). Comparar as 5 marcas antes de pedir.
 - ⚠️ `VW_OS_INTEGRACAO` liga a OP à linha do pedido do grupo (`RDR1.U_INO_ORCITM = OWOR.U_INO_LinhaRef`): linha
   removida depois do Processar (Comercial junta tudo numa linha, 84574) = o grupo some da OS com as OPs vivas, e
   sincronizar apaga o grupo do espelho. Antes de mandar sincronizar, comparar nº de linhas do espelho × view.

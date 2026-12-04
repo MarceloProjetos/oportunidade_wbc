@@ -6,9 +6,25 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-04] — Solda sumia da OS do pedido já encerrado (pedido 84494)
+
+**Falta ele rodar `sql/hana/VW_OS_SOLDA_DETALHE_2026-12-04.sql` no HANA; sem deploy.** Sincronizada de novo em 04/12,
+a OS do 84494 voltou sem os 4 itens de solda e com as outras quatro listas inteiras. A `VW_OS_SOLDA_DETALHE` só
+trazia pedido fechado enquanto ele tinha OP Planejada ou Liberada (regra de 11/11); com as 22 OPs encerradas em 26/11,
+a solda saiu. O cliente pergunta se a solda foi feita e a OS gerada de novo não mostrava. Agora vale todo pedido não
+cancelado, aberto ou fechado, nos três lugares da view. Provado só com leitura: texto de 11/11 ≡ ar nas 1.253 linhas;
+o novo não perde nenhuma, nenhum pedido que já aparecia ganha linha, pedido cancelado segue fora; a view vai de 1.253
+linhas em 91 pedidos para 18.056 em 2.208, em 0,3 s. Com o texto novo dentro da `VW_OS_INTEGRACAO`: 84494 recupera as
+mesmas 4 linhas (OPs 158731, 158732 ×2, 158736) e, em 8 pedidos encerrados sorteados, a solda fica igual à da cópia
+feita com o pedido aberto (21, 0, 17, 6, 3, 3, 20, 18); as outras quatro marcas não mudam e o tempo por pedido fica
+igual. Só a `VW_OS_INTEGRACAO` lê a view. Levantado e NÃO corrigido: nesses 8 pedidos Pintura, Almoxarifado,
+Expedição e Compras não perdem nada ao encerrar; a `VW_OS_INTEGRACAO` corta pedido com mais de 12 meses (a OS inteira
+some) e o bloco `ALMX_PEDIDO` da expedição ainda pede pedido aberto. Depois de rodar, sincronizar a OS do 84494
+(`so_atualizar=1`). Volta: o script de 11/11.
+
 ## [2026-12-04] — Via de expedição perdia item com a medida alterada (pedido 84494)
 
-**Falta ele rodar `sql/hana/VW_OS_EXPED_IMPRESSAO_V2_2026-12-04.sql` no HANA; sem deploy.** No 84494 a coluna de
+**Rodado por ele no HANA e conferido em 04/12 (no ar ≡ script em 29 pedidos; 84494 sincronizado, expedição 20).** No 84494 a coluna de
 2,65 mm (7 peças) saiu em todas as vias menos na de expedição. A `VW_OS_EXPED_IMPRESSAO_V2` só listava o item quando
 o código na OP era idêntico ao da mesma posição no detalhe do orçamento; a OP tem `PPLCOL00080265000000#6080#0#0` e o
 detalhe (547287) ficou com `#6000#`. A `VW_OS_INTEGRACAO` casa só pela posição, por isso as outras vias traziam. A
