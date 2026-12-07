@@ -35,11 +35,9 @@ HEARTBEAT_INTERVAL_S = 3600
 VENDAS_BI_INTERVALO_MIN = 15
 #: Fora do expediente (noite, fim de semana, feriado). Basta para a virada do dia.
 VENDAS_BI_INTERVALO_FORA_MIN = 60
-#: Espelho dos orçamentos: a view inteira a cada hora, no expediente. Os campos
-#: que ele carrega (CNAE, montagem, nota fiscal) mudam em horas, não em minutos,
-#: e cada carga reescreve as ~5,6 mil linhas da view — de 15 em 15 min seria
-#: escrita à toa no Supabase.
-ORCAMENTOS_ESPELHO_INTERVALO_MIN = 60
+#: Orders mirror, whole view, office hours only. 15 min by Marcelo's decision (07/12/2026),
+#: knowing each load rewrites the ~5.6k rows of the view in Supabase.
+ORCAMENTOS_ESPELHO_INTERVALO_MIN = 15
 
 logger = logging.getLogger(__name__)
 

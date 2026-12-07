@@ -6,6 +6,14 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-07] — Oportunidades e espelho de orçamentos a cada 15 min
+
+**Falta restart do `OrcaView-Scheduler` na .11 (deploy).** Decisão do Marcelo: `VW_EVOL_OPORTUNIDADE_ALT` passa de
+30 para 15 min (`INTERVALO_MINUTOS_DEFAULT`) e o espelho de `VW_EVOL_ORCAMENTO_ALT` de 1 h para 15 min
+(`ORCAMENTOS_ESPELHO_INTERVALO_MIN`); as janelas não mudam (07–18h, dias úteis). O alerta "agendador parado" do
+`/status` acompanha sozinho (`scheduler_stale_min()` = intervalo + 5). Se o `.env` da .11 tiver `INTERVALO_MINUTOS`,
+ele ainda manda: tirar a linha. Custo aceito: o espelho reescreve as ~5,6 mil linhas da view 4× por hora.
+
 ## [2026-12-04] — Solda sumia da OS do pedido já encerrado (pedido 84494)
 
 **Falta ele rodar `sql/hana/VW_OS_SOLDA_DETALHE_2026-12-04.sql` no HANA; sem deploy.** Sincronizada de novo em 04/12,

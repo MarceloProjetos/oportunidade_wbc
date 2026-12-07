@@ -176,4 +176,4 @@ def test_scheduler_tem_o_job_do_espelho() -> None:
     from scripts import scheduled_execution
 
     assert hasattr(scheduled_execution, "job_orcamentos_espelho")
-    assert scheduled_execution.ORCAMENTOS_ESPELHO_INTERVALO_MIN == 60
+    assert scheduled_execution.ORCAMENTOS_ESPELHO_INTERVALO_MIN == 15

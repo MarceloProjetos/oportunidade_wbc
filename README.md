@@ -684,7 +684,7 @@ módulo 3 (*Manutenção de OP*) libera, replaneja e **encerra com movimentaçã
 
 Já incluído em [scripts/scheduled_execution.py](scripts/scheduled_execution.py): roda uma carga **ao
 iniciar** (startup) e depois **em intervalo fixo dentro da janela comercial** — por
-padrão **a cada 30 min, das 07h às 18h59, seg–sex** (sem sábado, domingo nem
+padrão **a cada 15 min, das 07h às 18h59, seg–sex** (sem sábado, domingo nem
 feriados nacionais brasileiros — calendário até 2030):
 
 ```bash
@@ -695,7 +695,7 @@ Os horários são configuráveis por variáveis de ambiente:
 
 | Variável | Default | Descrição |
 |----------|---------|-----------|
-| `INTERVALO_MINUTOS` | `30` | Minutos entre cargas (piso de 5; aceita valores > 59). |
+| `INTERVALO_MINUTOS` | `15` | Minutos entre cargas (piso de 5; aceita valores > 59). |
 | `JANELA_HORAS` | `7-18` | Faixa de horas inclusiva (ex.: `7-18` = 07h às 18h59). |
 | `EXECUTION_MODE` | `snapshot` | Modo de carga (`snapshot` ou `insert`). |
 
@@ -742,7 +742,7 @@ instalador próprio — `install_mcp_service.bat`):
 
 | Processo | O que faz | Sobe com | Serviço NSSM |
 | --- | --- | --- | --- |
-| **Agendador** | carga de **oportunidades** a cada 30 min (07–18h, dias úteis) | `run_scheduler.bat` | `OrcaView-Scheduler` |
+| **Agendador** | carga de **oportunidades** a cada 15 min (07–18h, dias úteis) | `run_scheduler.bat` | `OrcaView-Scheduler` |
 | **API / Painel de Sincronização** | endpoints em `:8077`; `GET /` leva ao painel WBC (a entrada), a página de OS/Oportunidades fica em `/sincronizar` | `run_api.bat` | `OrcaView-OS-API` |
 | **Painel WBC** | a porta de entrada, em `:8079` (`PAINEL_PORTA`) — lê só o acompanhamento | `run_wbc_painel.bat` | `OrcaView-WBC-Painel` |
 | **Worker WBC** | cotação/pedido no SAP a partir do WBC, a cada 3 min no expediente — **escreve em produção** | `python.exe -m wbcpython worker` (sem wrapper) | `OrcaView-WBC-Worker` |
