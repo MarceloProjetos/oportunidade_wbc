@@ -2,8 +2,8 @@
 -- (SBOALTAMIRAPROD) by the owner; nothing here runs it. Plan: web_orcaview_V118/docs/PLANO_PEDIDOS_AUTORIZAR_PRODUCAO.md.
 -- Owner's decision 11/12: Marcelo, Ana Paula and Anderson release Produção and Entrega even with the sinal not
 -- paid, through the field that already does it for Produção, ORDR.U_ALTA_Prod_Lib = 'S' (also the board's
--- WhatsApp release). One change, in "Entrega": U_ALTA_Prod_Lib = 'S' with U_INO_PedEntrega = 'Liberada' makes it
--- 'Liberada' ahead of every other rule; Bloqueada/BloqProd still block it. Producao, Data_Lib_Prod, DDO and every
+-- WhatsApp release). One change, in "Entrega": U_ALTA_Prod_Lib = 'S' with U_INO_PedEntrega = 'Liberada' and Pedido
+-- Liberado (U_INO_PedLib = 'S') makes it 'Liberada' ahead of the sinal rule; Bloqueada/BloqProd still block it. Producao, Data_Lib_Prod, DDO and every
 -- other column are unchanged. Column list unchanged. VW_STATUS_PEDIDO needs nothing: its Entrega never read the sinal.
 -- Rollback: sql/hana/VW_STATUS_PEDIDO_DDP_antes_2026-12-11.sql
 CREATE OR REPLACE VIEW "SBOALTAMIRAPROD"."VW_STATUS_PEDIDO_DDP" ( "DocEntry",
@@ -96,6 +96,7 @@ END AS "Producao",
  CASE -- 0. Released without the sinal from OrcaView (U_ALTA_Prod_Lib = 'S') with the delivery field Liberada
  WHEN TT1."U_ALTA_Prod_Lib" = 'S'
 	AND TT1."U_INO_PedEntrega" = 'Liberada'
+	AND TT1."U_INO_PedLib" = 'S'
 THEN 'Liberada' -- 1. Regra: Se Financeiro Bloqueado, Entrega Bloqueia
  WHEN IFNULL(TT1."U_INO_PedLib",
 	 'N') <> 'S'
