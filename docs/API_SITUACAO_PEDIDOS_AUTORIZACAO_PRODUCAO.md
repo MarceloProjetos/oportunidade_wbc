@@ -45,13 +45,13 @@ A resposta de **um pedido** ganhou um bloco no **topo**, ao lado de `controle_mo
 | Campo | Tipo | O que é |
 | --- | --- | --- |
 | `situacao` | `"liberada"` ou `"negada"` | O mesmo que o S/N, por extenso |
-| `registrado` | `true` / `false` | `false` = o S/N foi posto **direto no SAP**, sem passar pelo WhatsApp: não há registro de quem (os nomes e datas vêm `null`) |
-| `autorizado_por` | texto ou `null` | Quem respondeu no WhatsApp |
-| `respondido_em` | data e hora (horário de Brasília) ou `null` | Quando respondeu |
+| `registrado` | `true` / `false` | `false` = o S/N foi posto **direto no SAP**, sem passar pelo WhatsApp nem pela tela do Pedidos: não há registro de quem (os nomes e datas vêm `null`) |
+| `autorizado_por` | texto ou `null` | Quem respondeu no WhatsApp, ou quem liberou na tela do Pedidos |
+| `respondido_em` | data e hora (horário de Brasília) ou `null` | Quando respondeu (ou gravou, na tela do Pedidos) |
 | `pedido_por` | texto ou `null` | Quem pediu a liberação no OrçaView |
 | `pedido_em` | data e hora ou `null` | Quando pediu |
 | `motivo` | texto ou `null` | O motivo que quem pediu escreveu (até 500 caracteres). **É texto digitado**: mostre como está |
-| `canal` | texto ou `null` | Por onde veio a resposta. Hoje sempre `"WhatsApp da Mira"` |
+| `canal` | texto ou `null` | Por onde veio: `"WhatsApp da Mira"` (a diretoria respondeu) ou `"Tela do Pedidos"` (desde 11/12/2026, Ana Paula, Anderson ou o Marcelo liberaram "mesmo sem sinal" no cabeçalho do pedido; aí `pedido_por`, `pedido_em` e `motivo` vêm `null`) |
 
 ## 4. Os três casos do bloco
 

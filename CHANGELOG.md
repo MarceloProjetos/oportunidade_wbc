@@ -6,6 +6,18 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-11] — Quem liberou a produção também pela tela do Pedidos
+
+**Falta o deploy na .11 (`deploy_update.bat`).** Desde a V118.2362 do OrçaView, Ana Paula, Anderson e o Marcelo
+liberam Produção e Entrega "mesmo sem sinal" no cabeçalho do Pedidos, gravando o mesmo `U_ALTA_Prod_Lib = S` da
+diretoria. Na 1ª liberação real (84656, 11/12) o `GET /pedidos/<n>/situacao` dizia `registrado: false` ("posto direto
+no SAP"), porque só lia as respostas do WhatsApp. Agora `autorizacao_producao.ler` lê também as linhas
+`acao='gravar-cabecalho'` de `pedidos_sap_alteracoes` que mexem em `autorizacao_producao`, e o bloco sai com
+`autorizado_por` = nome de quem gravou, `respondido_em` = quando e `canal` = `"Tela do Pedidos"` (sem pedido nem
+motivo). Guia `docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md` e texto da ferramenta da Mira atualizados.
+Também nesta data: script `sql/hana/VW_STATUS_PEDIDO_DDP_2026-12-11.sql` (a Entrega obedece `U_ALTA_Prod_Lib = S`
+com `Liberada` e Pedido Liberado), rodado pelo Marcelo na HANA às 13:03.
+
 ## [2026-12-07] — Oportunidades e espelho de orçamentos a cada 15 min
 
 **Falta restart do `OrcaView-Scheduler` na .11 (deploy).** Decisão do Marcelo: `VW_EVOL_OPORTUNIDADE_ALT` passa de

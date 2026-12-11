@@ -1,4 +1,4 @@
-"""autorizacao_producao — who released (or denied) an order's production on WhatsApp.
+"""autorizacao_producao — who released (or denied) an order's production without the normal rule.
 
 Web plan: PLANO_PEDIDOS_AUTORIZAR_PRODUCAO.
 
@@ -6,7 +6,9 @@ The order's ``ORDR.U_ALTA_Prod_Lib`` (S/N) already comes from the status view as
 Who asked, when and why live only on the OrçaView side: each answer is written to SAP by the .90, and that
 write leaves a row in the Supabase table ``pedidos_sap_alteracoes`` (``acao='autorizacao-producao'``,
 ``pessoa`` = who answered, ``momento`` = when, ``detalhe`` = who asked, when and the reason; rows from
-before 01/12/2026 have no ``detalhe``). This module reads the newest such row for the
+before 01/12/2026 have no ``detalhe``). Since 11/12/2026 the release editors also set it on the Pedidos
+header ("mesmo sem sinal"): ``acao='gravar-cabecalho'`` rows whose ``mudancas`` carry ``autorizacao_producao``,
+``detalhe`` = ``{liberacao, por_nome, texto}``. This module reads the newest such row for the
 ``GET /pedidos/<n>/situacao`` block. Read only: nothing here writes Supabase or SAP.
 """
 from __future__ import annotations
@@ -15,21 +17,32 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-__all__ = ["ACAO", "TABELA", "bloco", "ler"]
+__all__ = ["ACAO", "ACAO_TELA", "TABELA", "bloco", "ler"]
 
 TABELA = "pedidos_sap_alteracoes"
 ACAO = "autorizacao-producao"
-COLUNAS = "momento,pessoa,mudancas,detalhe,resultado"
+#: The Pedidos header's save; only its rows that touch ``autorizacao_producao`` count here.
+ACAO_TELA = "gravar-cabecalho"
+COLUNAS = "momento,pessoa,acao,mudancas,detalhe,resultado"
+CANAL_TELA = "Tela do Pedidos"
+#: A header save may come many times per order (texts, dates): enough rows to still reach the release.
+_LIMITE = 100
 _BR = ZoneInfo("America/Sao_Paulo")
 _SUFIXO_WHATSAPP = " (WhatsApp)"
 
 
 def ler(cliente: Any, doc_num: int) -> list[dict[str, Any]]:
-    """The order's newest authorization rows (newest first). Raises on any base failure (the caller → ``null``)."""
+    """The order's newest rows that wrote ``autorizacao_producao`` (newest first), from WhatsApp or the
+    Pedidos header. Raises on any base failure (the caller → ``null``)."""
     res = (cliente.table(TABELA).select(COLUNAS)
-           .eq("fonte", "tela").eq("acao", ACAO).eq("doc_num", int(doc_num))
-           .order("momento", desc=True).limit(5).execute())
-    return list(res.data or [])
+           .eq("fonte", "tela").in_("acao", [ACAO, ACAO_TELA]).eq("doc_num", int(doc_num))
+           .order("momento", desc=True).limit(_LIMITE).execute())
+    return [x for x in (res.data or []) if x.get("acao") == ACAO or _toca(x)]
+
+
+def _toca(linha: dict[str, Any]) -> bool:
+    """Whether a header save wrote ``autorizacao_producao`` at all."""
+    return any(isinstance(m, dict) and m.get("campo") == "autorizacao_producao" for m in linha.get("mudancas") or [])
 
 
 def _valor(linha: dict[str, Any]) -> str:
@@ -65,6 +78,11 @@ def bloco(linhas: list[dict[str, Any]] | None, sn: str | None) -> dict[str, Any]
                 "pedido_por": None, "pedido_em": None, "motivo": None, "canal": None}
     d = linha.get("detalhe") if isinstance(linha.get("detalhe"), dict) else {}
     pessoa = str(linha.get("pessoa") or "")
+    if linha.get("acao") == ACAO_TELA:
+        # Released on the Pedidos header by a release editor: who by name, no request or reason.
+        return {"situacao": situacao, "registrado": True, "autorizado_por": d.get("por_nome") or pessoa or None,
+                "respondido_em": _br(linha.get("momento")), "pedido_por": None, "pedido_em": None,
+                "motivo": None, "canal": CANAL_TELA}
     return {
         "situacao": situacao,
         "registrado": True,

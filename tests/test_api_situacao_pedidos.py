@@ -669,6 +669,9 @@ class _Base:
     def eq(self, _c: str, _v: Any) -> _Base:
         return self
 
+    def in_(self, _c: str, _v: Any) -> _Base:
+        return self
+
     def limit(self, _n: int) -> _Base:
         return self
 

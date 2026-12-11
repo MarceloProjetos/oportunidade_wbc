@@ -38,3 +38,49 @@ def test_desfeita_depois_nao_explica_o_sn_de_agora():
 def test_linha_que_falhou_e_pulada():
     falhou = {**_LINHA, "resultado": "falhou", "mudancas": [{"campo": "autorizacao_producao", "depois": "N"}]}
     assert ap.bloco([falhou, _LINHA], "S")["registrado"] is True
+
+
+_TELA = {"momento": "2026-12-11T16:11:55+00:00", "pessoa": "marcelo.miranda@altamira.com.br",
+         "acao": "gravar-cabecalho", "resultado": "ok",
+         "mudancas": [{"campo": "entrega_pedido", "depois": "Bloqueada"},
+                      {"campo": "autorizacao_producao", "depois": "S"}],
+         "detalhe": {"liberacao": True, "por_nome": "Marcelo Miranda",
+                     "texto": "Produção liberada sem sinal, Entrega bloqueada"}}
+
+
+def test_liberada_na_tela_do_pedidos_e_registrada():
+    """84656 (11/12/2026): released on the Pedidos header by a release editor -- registered, by name."""
+    b = ap.bloco([_TELA, _LINHA], "S")
+    assert b == {"situacao": "liberada", "registrado": True, "autorizado_por": "Marcelo Miranda",
+                 "respondido_em": "2026-12-11T13:11:55-03:00", "pedido_por": None, "pedido_em": None,
+                 "motivo": None, "canal": "Tela do Pedidos"}
+    # Taken back on the header (Produção Não clears it): the S now in SAP is not explained by an older row.
+    tirada = {**_TELA, "momento": "2026-12-11T17:00:00+00:00",
+              "mudancas": [{"campo": "entrega_pedido", "depois": "BloqProd"},
+                           {"campo": "autorizacao_producao", "depois": ""}]}
+    assert ap.bloco([tirada, _TELA], "S")["registrado"] is False
+
+
+class _Consulta:
+    """The chain ``table().select().eq().in_().eq().order().limit().execute()`` over fixed rows."""
+
+    def __init__(self, linhas):
+        self.linhas, self.filtros = linhas, []
+
+    def __getattr__(self, nome):
+        def passo(*args, **_kw):
+            self.filtros.append((nome, args))
+            return self
+        return passo
+
+    def execute(self):
+        return type("R", (), {"data": self.linhas})()
+
+
+def test_ler_pega_whatsapp_e_tela_so_quando_mexe_na_autorizacao():
+    so_texto = {**_TELA, "mudancas": [{"campo": "observacoes", "depois": "x"}]}
+    consulta = _Consulta([so_texto, _TELA, {**_LINHA, "acao": "autorizacao-producao"}])
+    cliente = type("C", (), {"table": lambda self, _t: consulta})()
+    linhas = ap.ler(cliente, 84656)
+    assert [x["momento"] for x in linhas] == [_TELA["momento"], _LINHA["momento"]]
+    assert ("in_", ("acao", ["autorizacao-producao", "gravar-cabecalho"])) in consulta.filtros
