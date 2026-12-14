@@ -6,6 +6,17 @@ Mudanças notáveis deste projeto. Formato inspirado em
 Meses anteriores em `docs/changelog/AAAA-MM.md` (a raiz guarda só o mês corrente; ao virar
 o mês, mova as entradas do mês que fechou para lá).
 
+## [2026-12-14] — Motivo do bloqueio do pedido
+
+**Falta o deploy na .11 (`deploy_update.bat`).** Desde a V118.2403 do OrçaView o cabeçalho do Pedidos tem o campo
+"Motivo do Bloqueio" (`ORDR.U_INO_MotivoBloqueio`, 254 caracteres), que só quem libera Produção e Entrega grava.
+A leitura da Situação dos Pedidos ganhou duas colunas da `ORDR` (o join já existia) e o pedido dois campos,
+espelhados do web (`situacao_pedidos._pedido`, diffável): `motivo_bloqueio` (o texto digitado; vazio = ninguém
+digitou) e `entrega_pedido` (o `U_INO_PedEntrega` cru, que separa bloqueio feito no pedido de sinal pendente).
+Saem em `GET /pedidos/<n>/situacao` e nas listas completas; o perfil `resumo` não muda. Contrato
+`API_SITUACAO_PEDIDOS.md` e texto da ferramenta da Mira atualizados. Teste
+`test_motivo_do_bloqueio_e_o_campo_cru_da_entrega_vem_da_ordr`.
+
 ## [2026-12-11] — Quem liberou a produção também pela tela do Pedidos
 
 **Falta o deploy na .11 (`deploy_update.bat`).** Desde a V118.2362 do OrçaView, Ana Paula, Anderson e o Marcelo

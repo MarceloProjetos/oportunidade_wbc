@@ -295,3 +295,16 @@ def test_autorizacao_producao_so_passa_s_ou_n(cru, esperado):
     """``U_ALTA_Prod_Lib`` (OrcaView PLANO_PEDIDOS_AUTORIZAR_PRODUCAO): o SAP pode guardar '-' no vazio."""
     p = sp.normalizar([_row(AutorizacaoProducao=cru)], hoje=HOJE)[0]
     assert p["autorizacao_producao"] == esperado
+
+
+def test_motivo_do_bloqueio_e_o_campo_cru_da_entrega_vem_da_ordr():
+    """Owner, 14/12/2026: the text typed on OrcaView's Pedidos header (``ORDR.U_INO_MotivoBloqueio``) and the
+    raw ``U_INO_PedEntrega``; neither is in the ``resumo`` profile."""
+    p = sp.normalizar([_row(MotivoBloqueio=" Cliente pediu para segurar ", EntregaPedido="BloqProd")], hoje=HOJE)[0]
+    assert (p["motivo_bloqueio"], p["entrega_pedido"]) == ("Cliente pediu para segurar", "BloqProd")
+    vazio = sp.normalizar([_row()], hoje=HOJE)[0]
+    assert (vazio["motivo_bloqueio"], vazio["entrega_pedido"]) == ("", "")
+    assert "motivo_bloqueio" not in sp.CAMPOS_RESUMO and "entrega_pedido" not in sp.CAMPOS_RESUMO
+    import situacao_pedidos_hana as sph
+    assert 'o."U_INO_MotivoBloqueio" AS "MotivoBloqueio", ' in sph.STATUS_PEDIDO_COLS
+    assert 'o."U_INO_PedEntrega" AS "EntregaPedido", ' in sph.STATUS_PEDIDO_COLS

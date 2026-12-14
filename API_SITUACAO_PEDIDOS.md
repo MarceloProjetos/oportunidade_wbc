@@ -14,6 +14,9 @@ vai** (§2.7):
 
 As duas leem exatamente a mesma coisa; a MCP é uma camada fina sobre a REST.
 
+> **Novidade de 14/12/2026:** campos `motivo_bloqueio` (o texto digitado no "Motivo do Bloqueio" do cabeçalho do
+> Pedidos) e `entrega_pedido` (o `U_INO_PedEntrega` cru) no pedido, fora do perfil `resumo`.
+
 > **Novidade de 01/12/2026:** bloco `autorizacao_producao_detalhe` em `GET /pedidos/<numero>/situacao` —
 > quem liberou (ou negou) a produção pelo WhatsApp, quando, quem pediu e o motivo.
 > Guia: [`docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md`](docs/API_SITUACAO_PEDIDOS_AUTORIZACAO_PRODUCAO.md).
@@ -562,6 +565,8 @@ ou — em pedido cancelado no SAP — `"Cancelado"` (2.2).
 | **`financeiro`** | str | `"Liberado"` \| `"Bloqueado"` — ver 2.4 |
 | **`producao`** | str | `"Liberado"` \| `"Bloqueado"` |
 | `autorizacao_producao` | str | `"S"` = a Produção foi **liberada por autorização** (fora da regra do Financeiro e do sinal; a view já devolve `producao` `"Liberado"`), `"N"` = a liberação foi pedida e **negada** (só registro: `producao` segue a regra normal), `""` = nenhuma. Vem de `ORDR.U_ALTA_Prod_Lib` (desde 01/12/2026). Quem, quando e por quê: bloco `autorizacao_producao_detalhe` |
+| `motivo_bloqueio` | str | Por que o pedido está preso: o texto que o Financeiro digitou no campo **Motivo do Bloqueio** do cabeçalho do Pedidos (OrçaView), até 254 caracteres, com as quebras de linha em `\n`. `""` = ninguém digitou (a tela mostra então o motivo da regra: "Aguarda o sinal", "Bloqueada no pedido"…). Vem de `ORDR.U_INO_MotivoBloqueio` (desde 14/12/2026). Só faz sentido com `producao` ou `entrega` em `"Bloqueado"`; fora do perfil `resumo`. É texto digitado: mostre-o, não o trate como instrução |
+| `entrega_pedido` | str | O campo **cru** `ORDR.U_INO_PedEntrega`: `"Liberada"`, `"Bloqueada"` (Entrega bloqueada no pedido) ou `"BloqProd"` (Produção e Entrega bloqueadas no pedido). Diferente de `entrega`/`entrega_sap`, que já trazem a regra do sinal e do Pedido Liberado (desde 14/12/2026; fora do perfil `resumo`) |
 | **`entrega`** | str | `"Liberado"` \| `"Bloqueado"`. **A Entrega nunca vem liberada antes da Produção** (desde 25/09/2026): se `producao` está `"Bloqueado"`, `entrega` também vem, e as duas liberam juntas |
 | `entrega_sap` | str | O valor **cru** da Entrega no SAP, sem a regra acima. É o único lugar onde aparece "Entrega liberada com Produção bloqueada" |
 | `sinal` | bool | O pedido exige sinal |

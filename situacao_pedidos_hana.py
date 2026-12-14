@@ -96,6 +96,10 @@ STATUS_PEDIDO_COLS = (
     # Authorized production release (OrcaView PLANO_PEDIDOS_AUTORIZAR_PRODUCAO): the view
     # already obeys 'S'; the raw value says WHY it is released, or that it was denied.
     'o."U_ALTA_Prod_Lib" AS "AutorizacaoProducao", '
+    # Why the order is held (owner, 14/12/2026): the text typed on OrcaView's Pedidos header, and the raw
+    # delivery field, which tells a lock made on the order from a sinal not paid when no text was typed.
+    'o."U_INO_MotivoBloqueio" AS "MotivoBloqueio", '
+    'o."U_INO_PedEntrega" AS "EntregaPedido", '
     'o."DocTotal", o."DocCur", o."SlpCode", '
     's."SlpName" AS "Vendedor", '
     # Endereco de entrega (RDR12). Ver ENDERECO_COLS.

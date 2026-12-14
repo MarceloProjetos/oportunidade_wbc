@@ -300,6 +300,10 @@ def _pedido(r: dict[str, Any], hoje: date) -> dict[str, Any]:
             # 'S' = released by an authorization, 'N' = denied (a record only: the view keeps
             # the normal rule), '' = none. Whitelist because SAP may store '-' for empty.
             "autorizacao_producao": {"S": "S", "N": "N"}.get((r.get("AutorizacaoProducao") or "").strip(), ""),
+            # Why it is held: the text typed on the Pedidos header (empty = none typed; the screen then
+            # says the rule's own reason, read from the raw delivery field below).
+            "motivo_bloqueio": (r.get("MotivoBloqueio") or "").strip(),
+            "entrega_pedido": (r.get("EntregaPedido") or "").strip(),
             "entrega": entrega,
             "entrega_sap": entrega_sap,
             "data_entrega": r.get("Data_Entrega"),
